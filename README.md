@@ -37,7 +37,7 @@ Then edit these files in `~/.config/git-leak-guard`. The installed entries are i
 
 If gitleaks is not in your `PATH`, set `GITLEAKS` to the full path of the program.
 
-Running `install.sh` again updates the hooks and keeps your lists, `gitleaks.toml` and `ignore`.
+Running `install.sh` again updates the hooks and keeps your lists, `gitleaks.toml` and `ignore`. To get corrected rules as well, copy the new `gitleaks.toml` over the installed one or merge your changes.
 
 To uninstall (skip the second line if you kept your own ignore file):
 
@@ -79,6 +79,7 @@ The tests run in a temporary `HOME` with a stub for `gh`. They do not touch your
 
 - `git commit --no-verify` and `git push --no-verify` skip the hooks. They protect against mistakes, not against intent, and do not replace checks on the server.
 - Patterns do not find everything. Unknown key formats, encoded values, UTF-16 text files and private terms missing from your list pass. False alarms also occur.
+- A value that starts with `$` and looks like a variable name (`$name`, `$NAME_2`, `${name}`) counts as a variable, not as a password.
 - Commit messages, author names and mail addresses are not checked.
 - The push check does not look inside binary files. Text files marked `-diff` or `binary` in `.gitattributes` count as binary there, and gitleaks skips them at commit as well. gitleaks does not scan merge commits.
 - gitleaks accepts exceptions made in a repository, such as `gitleaks:allow` comments and `.gitleaksignore`.

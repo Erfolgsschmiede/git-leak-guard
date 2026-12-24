@@ -63,12 +63,24 @@ git init -q "$T/repo"; cd "$T/repo" || exit 1
 stripe="sk_""live_51AbCdEfGhIjKlMnOpQrStUv"
 telegram="123456789"":$(printf 'Ab3%.0s' {1..11})xy"
 wort="Geheim""-Wort-2026"
+dollar='Abc$'"defGhi12345"
 
 datei "sauberer Code geht durch" durch sauber.py 'print("hallo")'
 datei "Stripe-Key" "gitleaks hat" s.py "STRIPE = \"$stripe\""
 datei "Telegram-Token" "gitleaks hat" t.py "BOT = \"$telegram\""
 datei "deutsches Passwort" "gitleaks hat" p.md "passwort = \"$wort\""
 datei "URL mit Zugangsdaten" "gitleaks hat" u.py "url = \"ftp://nutzer:$wort@ftp.example.org/\""
+datei "Passwort mit Dollarzeichen" "gitleaks hat" d.py "password = \"$dollar\""
+datei "deutsches Passwort mit Dollarzeichen" "gitleaks hat" d.md "Passwort: $dollar"
+datei "URL mit Dollarzeichen im Passwort" "gitleaks hat" d.py "url = \"ftp://nutzer:$dollar@ftp.example.org/\""
+datei "Passwort mit Dollarzeichen am Anfang" "gitleaks hat" d.py "password = \"\$${dollar/\$/}\""
+datei "Variablen gehen durch" durch var.sh 'password=''"$APP_PASSWORD"
+password="${APP_PASSWORD_2}"
+pass=$DB_PASS2;
+passwort=$eingabe
+$pass = $conf->dbPass;
+$pass = $zeile["pass"];
+url="ftp://nutzer:$FTP_PASS@ftp.example.org/"'
 datei "Platzhalter und Parameter gehen durch" durch tpl.py 'text = f"""Passwort:      {pw}
 """
 def f(passwort: str): pass

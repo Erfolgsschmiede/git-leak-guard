@@ -36,5 +36,8 @@ regex = '''\b(?:sk|rk|pk|whsec)_(?:live|test)_[A-Za-z0-9]{10,}'''
 
 [[allowlists]]
 description = "Platzhalter in Beispielen"
-regexes = ['''^[A-Za-z_][A-Za-z0-9_]*\.[A-Z][A-Z0-9_]*[;,]*$''', '''^(open\(|os\.environ|os\.getenv|os\.path\.|env\.|process\.env|Path\(|pathlib)''', '''^[A-Za-z_][A-Za-z0-9_\.]*\([^"']*\)[,;:]*$''', '''^\{[A-Za-z_][A-Za-z0-9_\.\[\]'"]*\}$''', '''^(passwort|kennwort|pw|str|none|null|true|false|self\.[a-z_]+|args\.[a-z_]+|str \| none)\)?[,:;]*$''', '''(?i)(beispiel|example|platzhalter|xxxx|changeme|<[^>]+>|\$\{?[A-Z_]+\}?|os\.environ|getenv)''']
+regexes = ['''^[A-Za-z_][A-Za-z0-9_]*\.[A-Z][A-Z0-9_]*[;,]*$''', '''^(open\(|os\.environ|os\.getenv|os\.path\.|env\.|process\.env|Path\(|pathlib)''', '''^[A-Za-z_][A-Za-z0-9_\.]*\([^"']*\)[,;:]*$''', '''^\{[A-Za-z_][A-Za-z0-9_\.\[\]'"]*\}$''', '''^(passwort|kennwort|pw|str|none|null|true|false|self\.[a-z_]+|args\.[a-z_]+|str \| none)\)?[,:;]*$''', '''(?i:beispiel|example|platzhalter|xxxx|changeme|<[^>]+>|os\.environ|getenv)''',
+  # gitleaks verbindet alle Muster zu einem, darum (?i:...) statt (?i), das sonst auch hier gelten würde.
+  # Variablen nur am Anfang des Werts, sonst rutscht ein Passwort mit Dollarzeichen durch
+  '''^\$\{[A-Za-z_][^}]*\}?[,;:)]*$''', '''^\$[A-Za-z_]+[,;:)]*$''', '''^\$[A-Z_][A-Z0-9_]*[,;:)]*$''', '''^\$[A-Za-z_][A-Za-z0-9_]*(-$|->|\[|::)''', '''^\$env:''']
 paths = ['''(^|/)(venv|\.venv|node_modules)/''']
