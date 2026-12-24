@@ -1,0 +1,42 @@
+#!/bin/bash
+# Globale Commit-Sperre (core.hooksPath)
+CONF="$(cd "$(dirname "$0")/.." && pwd)"
+. "$CONF/lib.sh" || exit 1
+MAX=$((20*1024*1024))
+
+geaendert() { git diff --cached --name-only --diff-filter=ACMRT "$@"; }
+
+# 1. Verbotene Pfade, zweite Linie hinter der Sperrliste (ignore)
+# -z: sonst maskiert git Umlaute und Sonderzeichen, LC_ALL=C: auch Namen in fremder Kodierung
+verboten=$(geaendert -z | LC_ALL=C grep -zaEi '(^|/)(\.env(\..*)?|.*\.(pem|key|p12|pfx|kdbx|db|sqlite3?|pdf|eml|mbox)|id_(rsa|ed25519)[^/]*|MEMORY\.md|USER\.md|\.git-credentials|\.netrc)$|(^|/)(credentials|secrets|memory)/' | LC_ALL=C grep -zaEv '\.example$' | tr '\0' '\n')
+if [ -n "$verboten" ]; then
+  echo "STOPP: Diese Dateien dürfen nie ins Repo:"; echo "$verboten" | sed 's/^/  /'; exit 1
+fi
+
+# 2. Größe und 3. private Begriffe, in Dateinamen und Inhalt
+zu_gross=""; betroffen=""
+while IFS= read -r -d '' f; do
+  s=$(git cat-file -s ":$f" 2>/dev/null || echo 0)
+  [ "$s" -gt "$MAX" ] && zu_gross="$zu_gross  $f ($((s/1024/1024)) MB)"$'\n'
+  if [ -n "$({ echo "$f"; git show ":$f" 2>/dev/null; } | private_zeilen | head -c 1 | tr '\0' x)" ]; then
+    betroffen="$betroffen  $f"$'\n'
+  fi
+done < <(geaendert -z)
+if [ -n "$zu_gross" ]; then echo "STOPP: Dateien über 20 MB:"; printf '%s' "$zu_gross"; exit 1; fi
+if [ -n "$betroffen" ]; then
+  echo "STOPP: Private Begriffe (Liste $TERMS) in:"; printf '%s' "$betroffen"
+  echo "Datei lokal lassen (.gitignore) oder die Stelle neutral formulieren."
+  exit 1
+fi
+
+# 4. Geheimnisse im Inhalt
+if ! "$GL" git --pre-commit --staged --verbose --redact --no-banner --log-level warn -c "$CFG" . ; then
+  echo "STOPP: gitleaks hat mögliche Zugangsdaten gefunden (oben, geschwärzt)."
+  echo "Geheimnis in eine lokale Datei oder Umgebungsvariable auslagern."
+  exit 1
+fi
+
+# Repo-eigenen Hook weiterreichen, falls vorhanden
+lokal="$(git rev-parse --git-common-dir)/hooks/pre-commit"
+[ -x "$lokal" ] && exec "$lokal" "$@"
+exit 0

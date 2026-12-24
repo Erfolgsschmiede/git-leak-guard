@@ -1,0 +1,3 @@
+# Freigegebene Formulierungen, ein fester Text je Zeile (kein regulärer Ausdruck).
+# Enthält eine Zeile diesen Text, wird die ganze Zeile nicht auf private Begriffe geprüft.
+Musterkunde ist ein Platzhalter

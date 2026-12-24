@@ -1,0 +1,2 @@
+# Öffentliche GitHub-Repos, in die gepusht werden darf. Schreibweise: besitzer/name
+example-org/public-demo

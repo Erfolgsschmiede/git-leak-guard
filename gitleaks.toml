@@ -1,0 +1,40 @@
+# gitleaks-Regeln: Standardregeln plus deutsche Schreibweisen.
+# Wo eine Regel eine Gruppe hat, muss sie den geheimen Wert fassen, sonst schwärzt
+# gitleaks das falsche Stück.
+[extend]
+useDefault = true
+
+[[rules]]
+id = "deutsch-passwort"
+description = "Passwort/Kennwort mit Wert (deutsch)"
+regex = '''(?i)\b(passwort|kennwort|pw|pass|zugangscode|pin)\s*[:=]\s*["']?([^\s"'<>]{4,})'''
+secretGroup = 2
+keywords = ["passwort", "kennwort", "pw", "pass", "zugangscode", "pin"]
+
+[[rules]]
+id = "generisch-zuweisung"
+description = "key/token/secret/password mit Literalwert"
+regex = '''(?i)["']?(?:api[_-]?key|apikey|secret|token|password|passwd|auth|bearer)["']?\s*[:=]\s*["']([A-Za-z0-9_\-\.\/\+=!@#\$%\^&\*]{12,})["']'''
+secretGroup = 1
+keywords = ["key", "secret", "token", "password", "passwd", "auth", "bearer"]
+
+[[rules]]
+id = "url-mit-zugangsdaten"
+description = "URL mit Benutzer:Passwort"
+regex = '''[a-z][a-z0-9+\-.]*://[^/\s:@"']+:([^/\s@"']{4,})@[^\s"']+'''
+secretGroup = 1
+
+[[rules]]
+id = "telegram-bot-token"
+description = "Telegram-Bot-Token"
+regex = '''\b\d{8,10}:[A-Za-z0-9_\-]{35}\b'''
+
+[[rules]]
+id = "stripe-schluessel"
+description = "Stripe-Key"
+regex = '''\b(?:sk|rk|pk|whsec)_(?:live|test)_[A-Za-z0-9]{10,}'''
+
+[[allowlists]]
+description = "Platzhalter in Beispielen"
+regexes = ['''^[A-Za-z_][A-Za-z0-9_]*\.[A-Z][A-Z0-9_]*[;,]*$''', '''^(open\(|os\.environ|os\.getenv|os\.path\.|env\.|process\.env|Path\(|pathlib)''', '''^[A-Za-z_][A-Za-z0-9_\.]*\([^"']*\)[,;:]*$''', '''^\{[A-Za-z_][A-Za-z0-9_\.\[\]'"]*\}$''', '''^(passwort|kennwort|pw|str|none|null|true|false|self\.[a-z_]+|args\.[a-z_]+|str \| none)\)?[,:;]*$''', '''(?i)(beispiel|example|platzhalter|xxxx|changeme|<[^>]+>|\$\{?[A-Z_]+\}?|os\.environ|getenv)''']
+paths = ['''(^|/)(venv|\.venv|node_modules)/''']

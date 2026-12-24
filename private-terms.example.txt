@@ -1,0 +1,7 @@
+# Private Begriffe, ein erweiterter regulärer Ausdruck (grep -E) je Zeile.
+# Groß- und Kleinschreibung ist egal. Alle Beispiele sind erfunden.
+Projekt[ -]Nachtigall
+Musterkunde
+KD-[0-9]{5}
+intern\.example\.com
+192\.0\.2\.[0-9]+

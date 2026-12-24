@@ -1,0 +1,41 @@
+#!/bin/bash
+# Globale Push-Sperre (core.hooksPath)
+# Prüft alles, was hinausgeht, und verhindert Pushes in öffentliche Repos ohne Freigabe.
+CONF="$(cd "$(dirname "$0")/.." && pwd)"
+. "$CONF/lib.sh" || exit 1
+remote_url="$2"
+refs=$(cat)
+
+# 1. Ziel öffentlich? Nur mit Eintrag in der Freigabeliste.
+if [[ "${remote_url,,}" == *github.com* ]]; then
+  repo=$(echo "$remote_url" | sed -E 's#^.*github\.com[:/]##I; s#\.git$##')
+  sicht=$(gh repo view "$repo" --json visibility -q .visibility 2>/dev/null)
+  [ -n "$sicht" ] || stopp "Sichtbarkeit von $repo nicht prüfbar (gh fehlt, ist nicht angemeldet oder das Repo fehlt)."
+  if [ "$sicht" != "PRIVATE" ] && ! liste "$APPROVED" | grep -qxF "$repo"; then
+    stopp "$repo ist $sicht und steht nicht in $APPROVED."
+  fi
+fi
+
+# 2. Inhalt aller ausgehenden Commits prüfen, auch Zwischenstände
+while read -r local_ref local_sha remote_ref remote_sha; do
+  [[ -z "$local_sha" || "$local_sha" =~ ^0+$ ]] && continue   # Löschen eines Zweigs
+  # Neuer Zweig oder Stand des Ziels lokal unbekannt: ganze Historie prüfen
+  bereich="$local_sha"
+  if [[ ! "$remote_sha" =~ ^0+$ ]] && git cat-file -e "$remote_sha^{commit}" 2>/dev/null; then
+    bereich="$remote_sha..$local_sha"
+  fi
+  # grep -a: sonst bricht grep bei Binärdaten ab und prüft den Rest nicht
+  privat=$( { git log -p -m --no-textconv --no-ext-diff --no-color --format= "$bereich" | grep -a '^+'
+              git -c core.quotepath=false log -m --name-only --format= "$bereich"; } | private_zeilen | head -3)
+  if [ -n "$privat" ]; then
+    echo "STOPP: Private Begriffe in den ausgehenden Commits ($local_ref):"; echo "$privat" | sed 's/^/  /'; exit 1
+  fi
+  if ! "$GL" git --verbose --redact --no-banner --log-level warn -c "$CFG" --log-opts="$bereich" . </dev/null; then
+    stopp "gitleaks-Fund in den ausgehenden Commits ($local_ref). Push abgebrochen."
+  fi
+done <<< "$refs"
+
+# Repo-eigenen Hook weiterreichen, falls vorhanden (er bekommt dieselbe Eingabe)
+lokal="$(git rev-parse --git-common-dir)/hooks/pre-push"
+[ -x "$lokal" ] && exec "$lokal" "$@" <<< "$refs"
+exit 0
